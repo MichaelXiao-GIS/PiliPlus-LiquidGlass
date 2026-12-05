@@ -18,7 +18,7 @@ This repository focuses on iPhone test builds, including window, safe-area and r
 
 This fork is based on [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1). You can now manage live fan medals, read full activity posts, follow and save comment threads, and update subtitles, chapters and volume data for downloaded videos.
 
-Build 40 adds the iOS glass header to the fan medal list. Long-press a nested reply to save a thread from the existing action menu.
+Build 41 adds translucent blur headers to private and official conversations, group message lists, and like details. Short conversations now leave enough room below the header.
 
 ## Changes in this fork
 
@@ -33,6 +33,12 @@ Build 40 adds the iOS glass header to the fan medal list. Long-press a nested re
 Video, anime, live streams, feeds, comments, favorites, history and offline caching come from PiliPlus. Availability depends on account permissions, the content and Bilibili's services.
 
 ## Current interface
+
+Build 41 message screens with local sample data. Messages blur as they pass behind the header; the title and back button stay sharp. [Validation notes](docs/MESSAGE_HEADERS_TEST41.md)
+
+| iPhone · Scrolled conversation | Duo · Landscape keyboard | iPad · Group messages |
+| --- | --- | --- |
+| [<img src="assets/screenshots/liquid_glass/message-iphone-test41.jpg" width="280" alt="Messages scrolling behind the translucent header" />](assets/screenshots/liquid_glass/message-iphone-test41.jpg) | [<img src="assets/screenshots/liquid_glass/message-duo-test41.jpg" width="420" alt="Duo landscape keyboard and message composer" />](assets/screenshots/liquid_glass/message-duo-test41.jpg) | [<img src="assets/screenshots/liquid_glass/message-ipad-test41.jpg" width="280" alt="iPad group list blurring behind the header" />](assets/screenshots/liquid_glass/message-ipad-test41.jpg) |
 
 Test build 31 on the Duo simulator, with a sample avatar and an offline inbox.
 
@@ -70,7 +76,7 @@ The two iPhone Home screenshots show the tab bar in build 35. The Duo landscape 
 
 ## Download and install
 
-Download the IPA from [PiliPlus Liquid Glass test build 40](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test40), app version 2.2.1, build 40.
+Download the IPA from [PiliPlus Liquid Glass test build 41](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test41), app version 2.2.1, build 41.
 
 - **Package:** an arm64 Release build for iPhone, requiring iOS 15 or later.
 - **Glass effects:** native Liquid Glass on iOS 26 and later, with a compatible material on older systems.
