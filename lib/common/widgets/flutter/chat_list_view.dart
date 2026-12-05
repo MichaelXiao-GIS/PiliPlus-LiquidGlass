@@ -47,20 +47,44 @@ class ChatListView extends ListView {
 
   @override
   Widget buildChildLayout(BuildContext context) {
+    final resolvedPadding = padding?.resolve(Directionality.of(context));
+    final trailingPadding = scrollDirection == Axis.vertical
+        ? resolvedPadding?.top
+        : Directionality.of(context) == TextDirection.ltr
+        ? resolvedPadding?.left
+        : resolvedPadding?.right;
     return CenteredSliverConstrainedCrossAxis(
       maxExtent: maxExtent,
-      sliver: ChatSliverList(delegate: childrenDelegate),
+      sliver: ChatSliverList(
+        trailingPadding: trailingPadding ?? kChatListPadding,
+        delegate: childrenDelegate,
+      ),
     );
   }
 }
 
 class ChatSliverList extends SliverList {
-  const ChatSliverList({super.key, required super.delegate});
+  const ChatSliverList({
+    super.key,
+    required super.delegate,
+    this.trailingPadding = kChatListPadding,
+  });
+
+  final double trailingPadding;
 
   @override
   RenderChatSliverList createRenderObject(BuildContext context) {
     final element = context as SliverMultiBoxAdaptorElement;
-    return RenderChatSliverList(childManager: element);
+    return RenderChatSliverList(childManager: element)
+      ..trailingPadding = trailingPadding;
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderChatSliverList renderObject,
+  ) {
+    renderObject.trailingPadding = trailingPadding;
   }
 }
 
@@ -333,12 +357,22 @@ const double kChatListPadding = 14.0;
 
 /// from https://github.com/fluttercandies/extended_list
 mixin ExtendedRenderObjectMixin on RenderSliverMultiBoxAdaptor {
+  double _trailingPadding = kChatListPadding;
+
+  set trailingPadding(double value) {
+    if (_trailingPadding == value) return;
+    _trailingPadding = value;
+    markNeedsLayout();
+  }
+
   void handleCloseToTrailingBegin() {
     _closeToTrailingDistance = 0.0;
   }
 
   double handleCloseToTrailingEnd(double endScrollOffset) {
-    final extent = constraints.remainingPaintExtent - kChatListPadding;
+    // Short conversations align to the physical top. Reserve the actual
+    // trailing inset too, including an overlaid toolbar and rotation changes.
+    final extent = constraints.remainingPaintExtent - _trailingPadding;
     if (endScrollOffset < extent) {
       _closeToTrailingDistance = extent - endScrollOffset;
       return extent;

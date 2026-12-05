@@ -1,10 +1,9 @@
 import 'package:PiliPlus/common/skeleton/whisper_item.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/pages/msg_feed_top/message_feed_scaffold.dart';
 import 'package:PiliPlus/pages/whisper/widgets/item.dart';
 import 'package:PiliPlus/pages/whisper_secondary/controller.dart';
 import 'package:PiliPlus/utils/extension/three_dot_ext.dart';
@@ -39,7 +38,7 @@ class _WhisperSecPageState extends State<WhisperSecPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SimpleScaffold(
+    return MessageFeedScaffold(
       appBar: AppBar(
         title: Text(widget.name),
         actions: [
@@ -72,20 +71,8 @@ class _WhisperSecPageState extends State<WhisperSecPage> {
           }),
         ],
       ),
-      body: refreshIndicator(
-        onRefresh: _controller.onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
-            ),
-          ],
-        ),
-      ),
+      onRefresh: _controller.onRefresh,
+      sliver: Obx(() => _buildBody(_controller.loadingState.value)),
     );
   }
 

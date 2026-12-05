@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/flutter/chat_list_view.dart';
 import 'package:PiliPlus/common/widgets/flutter/text_field/text_field.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_page_bar.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
@@ -60,6 +61,7 @@ class _WhisperDetailPageState
       1,
     );
     return SimpleScaffold(
+      overlayAppBar: true,
       appBar: AppBar(
         title: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -152,14 +154,26 @@ class _WhisperDetailPageState
   }
 
   Widget _buildBody(LoadingState<List<Msg>?> loadingState) {
+    final topInset = GlassPageBar.topInset(context);
     return switch (loadingState) {
-      Loading() => m3eLoading,
+      Loading() => Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: m3eLoading,
+      ),
       Success(:final response) =>
         response != null && response.isNotEmpty
             ? ChatListView.separated(
                 maxExtent: _kMaxExtent,
                 itemCount: response.length,
-                padding: const .all(kChatListPadding),
+                // This list is reversed: the physical top is the history end.
+                // Keep the inset inside the viewport so messages scroll behind
+                // the glass without moving the composer or the latest message.
+                padding: EdgeInsets.fromLTRB(
+                  kChatListPadding,
+                  kChatListPadding + topInset,
+                  kChatListPadding,
+                  kChatListPadding,
+                ),
                 physics: platformAlwaysClampingPhysics,
                 controller: _whisperDetailController.scrollController,
                 itemBuilder: (context, int index) {
@@ -184,10 +198,18 @@ class _WhisperDetailPageState
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 12),
               )
-            : scrollErrorWidget(onReload: _whisperDetailController.onReload),
-      Error(:final errMsg) => scrollErrorWidget(
-        errMsg: errMsg,
-        onReload: _whisperDetailController.onReload,
+            : Padding(
+                padding: EdgeInsets.only(top: topInset),
+                child: scrollErrorWidget(
+                  onReload: _whisperDetailController.onReload,
+                ),
+              ),
+      Error(:final errMsg) => Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: scrollErrorWidget(
+          errMsg: errMsg,
+          onReload: _whisperDetailController.onReload,
+        ),
       ),
     };
   }

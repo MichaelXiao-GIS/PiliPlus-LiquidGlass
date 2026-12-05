@@ -18,7 +18,7 @@
 
 本项目基于 [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1)。现在可以管理直播粉丝勋章、展开动态全文、按回复关系查看和保存评论串，还能给已缓存的视频补下字幕、分段和音量信息。
 
-测试版 40 把粉丝勋章列表接入了 iOS 玻璃顶栏。在楼中楼评论里长按，也可以从原有菜单保存评论串。
+测试版 41 为私信、官方账号会话、应援团列表和点赞详情补上半透明模糊顶栏，并修正短对话的顶部留白。
 
 ## 本分支的主要改动
 
@@ -33,6 +33,12 @@
 视频、番剧、直播、动态、评论、收藏、历史记录、离线缓存等功能来自 PiliPlus。各项服务的可用性取决于账号权限、视频内容和 Bilibili 服务状态。
 
 ## 当前界面
+
+测试版 41 的消息详情，使用本地示例消息。正文滚到顶栏后方时逐渐模糊，标题和返回按钮保持清晰。[验证记录](docs/MESSAGE_HEADERS_TEST41.md)
+
+| iPhone · 消息滚动 | Duo · 横屏输入 | iPad · 应援团列表 |
+| --- | --- | --- |
+| [<img src="assets/screenshots/liquid_glass/message-iphone-test41.jpg" width="280" alt="消息从半透明顶栏后方经过" />](assets/screenshots/liquid_glass/message-iphone-test41.jpg) | [<img src="assets/screenshots/liquid_glass/message-duo-test41.jpg" width="420" alt="Duo 横屏键盘与私信输入框" />](assets/screenshots/liquid_glass/message-duo-test41.jpg) | [<img src="assets/screenshots/liquid_glass/message-ipad-test41.jpg" width="280" alt="iPad 应援团列表在顶栏后方模糊" />](assets/screenshots/liquid_glass/message-ipad-test41.jpg) |
 
 测试版 31 在 Duo 模拟器上的效果。左图使用测试头像，右图使用示例消息。
 
@@ -70,7 +76,7 @@ iPhone 首页两张图展示测试版 35 的底栏。Duo 横屏截图来自测�
 
 ## 下载与安装
 
-前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 40](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test40)（应用版本 2.2.1，构建号 40）。后续更新以 Releases 为准。
+前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 41](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test41)（应用版本 2.2.1，构建号 41）。后续更新以 Releases 为准。
 
 - **安装包**：iPhone arm64 Release，最低支持 iOS 15。
 - **玻璃效果**：iOS 26 及以上使用原生 Liquid Glass；较旧系统使用兼容材质。
