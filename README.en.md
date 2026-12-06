@@ -18,7 +18,7 @@ This repository focuses on iPhone test builds, including window, safe-area and r
 
 This fork is based on [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1). You can now manage live fan medals, read full activity posts, follow and save comment threads, and update subtitles, chapters and volume data for downloaded videos.
 
-Build 41 adds translucent blur headers to private and official conversations, group message lists, and like details. Short conversations now leave enough room below the header.
+Build 42 makes the Duo live-chat bar narrower, aligns its buttons, and removes the oversized background below it. [Validation notes](docs/LIVE_COMPOSER_TEST42.md)
 
 ## Changes in this fork
 
@@ -76,7 +76,7 @@ The two iPhone Home screenshots show the tab bar in build 35. The Duo landscape 
 
 ## Download and install
 
-Download the IPA from [PiliPlus Liquid Glass test build 41](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test41), app version 2.2.1, build 41.
+Download the IPA from [PiliPlus Liquid Glass test build 42](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test42), app version 2.2.1, build 42.
 
 - **Package:** an arm64 Release build for iPhone, requiring iOS 15 or later.
 - **Glass effects:** native Liquid Glass on iOS 26 and later, with a compatible material on older systems.

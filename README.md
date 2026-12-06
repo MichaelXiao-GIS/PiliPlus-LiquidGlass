@@ -18,7 +18,7 @@
 
 本项目基于 [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1)。现在可以管理直播粉丝勋章、展开动态全文、按回复关系查看和保存评论串，还能给已缓存的视频补下字幕、分段和音量信息。
 
-测试版 41 为私信、官方账号会话、应援团列表和点赞详情补上半透明模糊顶栏，并修正短对话的顶部留白。
+测试版 42 缩短 Duo 直播页的弹幕栏，调整按钮间距，并去掉底部多余的背景留白。[验证记录](docs/LIVE_COMPOSER_TEST42.md)
 
 ## 本分支的主要改动
 
@@ -76,7 +76,7 @@ iPhone 首页两张图展示测试版 35 的底栏。Duo 横屏截图来自测�
 
 ## 下载与安装
 
-前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 41](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test41)（应用版本 2.2.1，构建号 41）。后续更新以 Releases 为准。
+前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 42](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test42)（应用版本 2.2.1，构建号 42）。后续更新以 Releases 为准。
 
 - **安装包**：iPhone arm64 Release，最低支持 iOS 15。
 - **玻璃效果**：iOS 26 及以上使用原生 Liquid Glass；较旧系统使用兼容材质。
