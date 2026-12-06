@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_scroll_chrome.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_platform.dart';
 import 'package:PiliPlus/common/skeleton/video_card_v.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -12,8 +13,10 @@ import 'package:PiliPlus/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/card_list.dart';
+import 'package:PiliPlus/models_new/live/live_second_list/tag.dart';
 import 'package:PiliPlus/pages/live/controller.dart';
 import 'package:PiliPlus/pages/live/widgets/live_item_app.dart';
+import 'package:PiliPlus/pages/live/widgets/live_feed_layout.dart';
 import 'package:PiliPlus/pages/live/widgets/sliver_pinned_header.dart';
 import 'package:PiliPlus/pages/live_area/view.dart';
 import 'package:PiliPlus/pages/live_follow/view.dart';
@@ -53,6 +56,46 @@ class _LivePageState extends State<LivePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (GlassCapabilities.isIOS) {
+      // Category changes return the independent recommendation viewport to its
+      // beginning; the fixed header no longer contributes to its scroll offset.
+      controller.onTopHeightChanged(0);
+      return Container(
+        clipBehavior: Clip.hardEdge,
+        margin: const EdgeInsets.symmetric(horizontal: Style.safeSpace),
+        decoration: const BoxDecoration(borderRadius: Style.mdRadius),
+        child: LiveFeedLayout(
+          header: Obx(
+            () => _buildFixedHeader(
+              controller.topState.value,
+              controller.loadingState.value,
+            ),
+          ),
+          body: refreshIndicator(
+            key: controller.refreshKey,
+            onRefresh: controller.onRefresh,
+            child: CustomScrollView(
+              controller: controller.scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.only(
+                    top: Style.cardSpace,
+                    bottom: 100,
+                  ),
+                  sliver: Obx(
+                    () => _buildBody(
+                      controller.loadingState.value,
+                      showTags: false,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Container(
       clipBehavior: Clip.hardEdge,
       margin: const EdgeInsets.symmetric(horizontal: Style.safeSpace),
@@ -80,6 +123,23 @@ class _LivePageState extends State<LivePage>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFixedHeader(
+    Pair<LiveCardList?, LiveCardList?> data,
+    LoadingState<List?> loadingState,
+  ) {
+    final areas = data.second?.cardData?.areaEntranceV3?.list;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (data.first case final follow?) ..._buildFollowList(follow),
+        if (areas != null) _buildLiveArea(areas, 10 + textScaler.scale(14)),
+        if (controller.newTags case final tags?
+            when loadingState is Success && tags.isNotEmpty)
+          _buildTags(tags),
+      ],
     );
   }
 
@@ -204,7 +264,7 @@ class _LivePageState extends State<LivePage>
     mainAxisExtent: textScaler.scale(90),
   );
 
-  Widget _buildBody(LoadingState<List?> loadingState) {
+  Widget _buildBody(LoadingState<List?> loadingState, {bool showTags = true}) {
     return switch (loadingState) {
       Loading() => SliverPadding(
         padding: const .only(top: Style.cardSpace),
@@ -218,41 +278,11 @@ class _LivePageState extends State<LivePage>
       ),
       Success(:final response) => SliverMainAxisGroup(
         slivers: [
-          if (controller.newTags case final newTags? when newTags.isNotEmpty)
+          if (controller.newTags case final newTags?
+              when showTags && newTags.isNotEmpty)
             SliverPinnedHeader(
               backgroundColor: colorScheme.surface,
-              child: SizedBox(
-                // 8+10+13*textScaler
-                height: 18.0 + textScaler.scale(13),
-                child: Obx(() {
-                  final tagIndex = controller.tagIndex.value;
-                  return ListView.separated(
-                    scrollDirection: .horizontal,
-                    padding: const .only(bottom: 8),
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemBuilder: (context, index) {
-                      final item = newTags[index];
-                      final isCurr = index == tagIndex;
-                      return SearchText(
-                        height: 1,
-                        fontSize: 13,
-                        padding: const .symmetric(horizontal: 8, vertical: 5),
-                        text: item.name!,
-                        bgColor: isCurr
-                            ? colorScheme.secondaryContainer
-                            : Colors.transparent,
-                        textColor: isCurr
-                            ? colorScheme.onSecondaryContainer
-                            : null,
-                        onTap: (value) =>
-                            controller.onSelectTag(index, item.sortType),
-                      );
-                    },
-                    itemCount: newTags.length,
-                  );
-                }),
-              ),
+              child: _buildTags(newTags),
             ),
           response != null && response.isNotEmpty
               ? SliverGrid.builder(
@@ -284,6 +314,35 @@ class _LivePageState extends State<LivePage>
       ),
     };
   }
+
+  Widget _buildTags(List<LiveSecondTag> tags) => SizedBox(
+    height: 18.0 + textScaler.scale(13),
+    child: Obx(() {
+      final tagIndex = controller.tagIndex.value;
+      return ListView.separated(
+        scrollDirection: .horizontal,
+        padding: const .only(bottom: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemBuilder: (context, index) {
+          final item = tags[index];
+          final isCurr = index == tagIndex;
+          return SearchText(
+            height: 1,
+            fontSize: 13,
+            padding: const .symmetric(horizontal: 8, vertical: 5),
+            text: item.name!,
+            bgColor: isCurr
+                ? colorScheme.secondaryContainer
+                : Colors.transparent,
+            textColor: isCurr ? colorScheme.onSecondaryContainer : null,
+            onTap: (_) => controller.onSelectTag(index, item.sortType),
+          );
+        },
+        itemCount: tags.length,
+      );
+    }),
+  );
 
   Iterable<Widget> _buildFollowList(LiveCardList item) sync* {
     final totalCount = item.cardData?.myIdolV1?.extraInfo?.totalCount ?? 0;

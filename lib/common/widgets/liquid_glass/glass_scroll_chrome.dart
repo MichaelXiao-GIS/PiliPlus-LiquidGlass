@@ -312,6 +312,8 @@ class _ScrollActivity extends InheritedWidget {
 /// Full-width scroll-edge material. Unlike a glass control, this has no rounded
 /// outline, and it must sample the real content beneath the safe area.
 class GlassScrollPage extends StatelessWidget {
+  static const double bottomFeatherExtent = 28;
+
   const GlassScrollPage({
     super.key,
     required this.header,
@@ -377,7 +379,7 @@ class GlassScrollPage extends StatelessWidget {
                   top: 0,
                   left: 0,
                   right: 0,
-                  bottom: -28,
+                  bottom: -bottomFeatherExtent,
                   child: IgnorePointer(
                     child: GlassFeatheredBackdrop(
                       solidExtent: extent - 4,

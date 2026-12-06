@@ -7,6 +7,7 @@ import 'package:PiliPlus/common/widgets/liquid_glass/glass_surface.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_bar.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_window_geometry.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:PiliPlus/models/common/home_tab_type.dart';
 import 'package:PiliPlus/pages/common/common_page.dart';
 import 'package:PiliPlus/pages/home/controller.dart';
 import 'package:PiliPlus/pages/home/widgets/collapsing_search_bar.dart';
@@ -169,10 +170,18 @@ class _HomePageState extends CommonPageState<HomePage>
         ],
       );
       return ListenableBuilder(
-        listenable: chrome.compactChanges,
+        listenable: Listenable.merge([
+          chrome.compactChanges,
+          _homeController.tabController,
+        ]),
         child: pages,
         builder: (context, body) => IosHomeHeaderMotion(
-          compact: chrome.compact,
+          // Live discovery has fixed followed-streamer and filter rows. Keep
+          // its search header compact too, so scrolling only moves the grid.
+          compact:
+              _homeController.tabs[_homeController.tabController.index] ==
+                  HomeTabType.live ||
+              chrome.compact,
           child: body,
           builder: (context, progress, body) => GlassScrollPage(
             headerExtent: IosHomeHeader.extentOf(context, progress, tabsExtent),
