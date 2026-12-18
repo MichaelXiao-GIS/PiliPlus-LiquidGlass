@@ -6,10 +6,10 @@
 
 从本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 选择最新测试版，下载名称以 `.ipa` 结尾的附件。
 
-当前版本为 [测试版 44](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test44)。
+当前版本为 [测试版 45](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test45)。
 
-- 应用版本 2.2.1，构建号 44。横屏播放时可通过紧凑玻璃侧栏切换章节，进度条上方保留分段标题。
-- 安装包为 `PiliPlus-LiquidGlass-2.2.1-test44-ios-arm64.ipa`。
+- 应用版本 2.2.1，构建号 45。横屏全屏时，横滑画面、拖动进度条或展开控件即可查看分段标题。收起控件正常播放时只保留细分段进度条。
+- 安装包为 `PiliPlus-LiquidGlass-2.2.1-test45-ios-arm64.ipa`。
 - 真机 arm64 Release 构建，使用 iOS 27.3 SDK，最低支持 iOS 15。
 - 原生 Liquid Glass 在 iOS 26 及以上启用；旧系统使用兼容材质。
 - 安装包只有打包用的 ad-hoc 签名，没有 Apple 开发者证书及设备描述文件，安装前需要重新签名。

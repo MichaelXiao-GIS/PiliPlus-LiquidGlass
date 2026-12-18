@@ -1052,9 +1052,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       0,
       plPlayerController.durationInMilliseconds,
     );
-    final seconds = newPos ~/ 1000;
+    _updateSeekTarget(Duration(milliseconds: newPos));
+  }
+
+  void _updateSeekTarget(Duration target) {
+    final seconds = target.inSeconds;
     plPlayerController
-      ..seekToPos = Duration(milliseconds: newPos)
+      ..seekToPos = target
       ..seekPosition.value = seconds;
     if (!plPlayerController.isFileSource &&
         plPlayerController.showSeekPreview) {
@@ -1839,7 +1843,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         /// 进度条 live模式下禁用
         if (!isLive)
           Positioned(
-            bottom: -2.2,
+            bottom: GlassChapterBar.edgeBottom,
             left: 0,
             right: 0,
             child: Obx(
@@ -1863,6 +1867,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                         showControls ||
                         (isFullScreen && !plPlayerController.isSeeking.value);
                 }
+                final hasChapters =
+                    plPlayerController.showViewPoints &&
+                    videoDetailController.viewPointList.isNotEmpty &&
+                    videoDetailController.showVP.value;
+                final edgeChapters = glassChapters && hasChapters;
+                final showTitles =
+                    !edgeChapters || plPlayerController.isSeeking.value;
                 return Offstage(
                   offstage: offstage,
                   child: Stack(
@@ -1893,16 +1904,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                             segments: videoDetailController.segmentProgressList,
                           ),
                         ),
-                      if (plPlayerController.showViewPoints &&
-                          videoDetailController.viewPointList.isNotEmpty &&
-                          videoDetailController.showVP.value)
+                      if (hasChapters)
                         Padding(
-                          padding: const .only(bottom: 4.25),
+                          padding: const .only(
+                            bottom: GlassChapterBar.trackOffset,
+                          ),
                           child: buildChapterBar(
                             videoDetailController,
                             glass: glassChapters,
                             edgeToEdge: true,
-                            onSeek: PlatformUtils.isMobile
+                            showTitles: showTitles,
+                            onSeek: !edgeChapters && PlatformUtils.isMobile
                                 ? (position) {
                                     if (!plPlayerController
                                         .controlsLock
@@ -1922,7 +1934,31 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                             list,
                             videoDetailController,
                             glassChapters: glassChapters,
+                            showTitles: showTitles,
+                            transition: edgeChapters
+                                ? GlassCapabilities.duration(context, 160)
+                                : Duration.zero,
                           ),
+                      if (edgeChapters &&
+                          !plPlayerController.controlsLock.value &&
+                          plPlayerController.duration.value > 0)
+                        GlassChapterScrubber(
+                          duration: Duration(
+                            seconds: plPlayerController.duration.value,
+                          ),
+                          onStart: (target) {
+                            _onHorizontalDragStart();
+                            _updateSeekTarget(target);
+                          },
+                          onUpdate: _updateSeekTarget,
+                          onEnd: _onHorizontalDragEnd,
+                          onCancel: () {
+                            plPlayerController
+                              ..seekToPos = null
+                              ..onSeekEnd();
+                          },
+                          onTap: () => plPlayerController.controls = true,
+                        ),
                     ],
                   ),
                 );

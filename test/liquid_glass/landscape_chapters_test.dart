@@ -232,6 +232,71 @@ void main() {
   );
 
   testWidgets(
+    'horizontal seek previews one row even if grabbed again mid-fade',
+    (tester) async {
+      final video = _Video()..viewPointList.assignAll(uneven);
+      final player = video.plPlayerController;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Stack(
+            fit: StackFit.expand,
+            children: [
+              const SizedBox(key: ValueKey('frame')),
+              Positioned(
+                bottom: GlassChapterBar.edgeBottom,
+                left: 0,
+                right: 0,
+                child: Obx(
+                  () => buildChapterBar(
+                    video,
+                    glass: true,
+                    edgeToEdge: true,
+                    showTitles: player.isSeeking.value,
+                    onSeek: null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final frame = find.byKey(const ValueKey('frame'));
+      final bounds = tester.getRect(frame);
+      final bar = find.byType(GlassChapterBar);
+      final opacity = find.descendant(of: bar, matching: find.byType(Opacity));
+      double alpha() => tester.widget<Opacity>(opacity).opacity;
+      expect(find.text('正片'), findsNothing);
+      player.onSeekStart(0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(alpha(), inExclusiveRange(0.0, 1.0));
+      expect(tester.getRect(frame), bounds);
+      player.seekPosition.value = 999;
+      await tester.pump();
+      expect(tester.widget<GlassChapterBar>(bar).currentIndex, 2);
+      await tester.pumpAndSettle();
+      player.position.value = 999;
+      player.onSeekEnd();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final fading = alpha();
+      expect(fading, inExclusiveRange(0.0, 1.0));
+      player.onSeekStart(3);
+      await tester.pump();
+      expect(alpha(), closeTo(fading, .001));
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(alpha(), greaterThan(fading));
+      expect(find.text('正片'), findsOneWidget);
+      expect(tester.widget<GlassChapterBar>(bar).currentIndex, 1);
+      player.onSeekEnd();
+      await tester.pumpAndSettle();
+      expect(find.text('正片'), findsNothing);
+      expect(tester.getRect(frame), bounds);
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
     'the expanded player dock keeps the track draggable and respects the chapter switch',
     (tester) async {
       feedback.enableFeedback = false;

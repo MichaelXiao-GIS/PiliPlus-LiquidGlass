@@ -27,6 +27,7 @@ Widget buildChapterBar(
   required bool glass,
   required ValueChanged<Duration>? onSeek,
   bool edgeToEdge = false,
+  bool showTitles = true,
 }) {
   if (!glass) {
     return ViewPointSegmentProgressBar(
@@ -40,6 +41,7 @@ Widget buildChapterBar(
       segments: chapters,
       currentIndex: index,
       edgeToEdge: edgeToEdge,
+      showTitles: showTitles,
       onSeek: onSeek,
     ),
   );
@@ -51,16 +53,21 @@ Widget buildDmChart(
   VideoDetailController videoDetailController, {
   double offset = 0,
   required bool glassChapters,
+  bool showTitles = true,
+  Duration transition = Duration.zero,
 }) {
   final showChapters =
+      showTitles &&
       videoDetailController.viewPointList.isNotEmpty &&
       videoDetailController.showVP.value;
   return IgnorePointer(
-    child: Container(
+    child: AnimatedContainer(
+      duration: transition,
+      curve: Curves.easeOutCubic,
       height: 12,
       margin: EdgeInsets.only(
         bottom:
-            4.25 +
+            GlassChapterBar.trackOffset +
             offset +
             (showChapters ? (glassChapters ? GlassChapterBar.height : 15) : 0),
       ),
