@@ -462,13 +462,23 @@ abstract final class PageUtils {
     required Widget child,
     ValueGetter<EdgeInsets>? padding,
     double maxWidth = 500,
+    WidgetBuilder? landscapeBuilder,
   }) {
     if (!context.mounted) {
       return null;
     }
+    // The standard sheet treats widths below 600 as portrait. The floating
+    // player panel also fits compact landscape phones.
+    bool usePanel(BuildContext context) =>
+        landscapeBuilder != null &&
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     return Get.key.currentState!.push(
       PublishRoute(
+        barrierColor: usePanel(context)
+            ? const Color(0x33000000)
+            : const Color(0x80000000),
         pageBuilder: (context, animation, secondaryAnimation) {
+          if (usePanel(context)) return landscapeBuilder!(context);
           final isPortrait = MediaQuery.isPortraitOf(context);
           return SafeArea(
             child: CustomFractionallySizedBox(
@@ -485,6 +495,21 @@ abstract final class PageUtils {
         },
         transitionDuration: const Duration(milliseconds: 350),
         transitionBuilder: (context, animation, secondaryAnimation, child) {
+          if (usePanel(context)) {
+            if (MediaQuery.disableAnimationsOf(context)) return child;
+            final progress = animation.drive(
+              CurveTween(curve: Curves.easeOutCubic),
+            );
+            return FadeTransition(
+              opacity: progress,
+              child: SlideTransition(
+                position: progress.drive(
+                  Tween(begin: const Offset(.05, 0), end: Offset.zero),
+                ),
+                child: child,
+              ),
+            );
+          }
           final begin = MediaQuery.isPortraitOf(context)
               ? const Offset(0.0, 1.0)
               : const Offset(1.0, 0.0);

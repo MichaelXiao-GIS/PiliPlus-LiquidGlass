@@ -1,20 +1,68 @@
 part of 'view.dart';
 
+/// Snapshot the list in the caller's Obx. Only a chapter change should
+/// rebuild the thumbnails or title row while playback/dragging updates.
+Widget buildCurrentChapter(
+  VideoDetailController controller,
+  Widget Function(List<ViewPointSegment> chapters, int index) builder,
+) {
+  final chapters = controller.viewPointList.toList(growable: false);
+  int? previous;
+  late Widget child;
+  return Obx(() {
+    final index = ViewPointSegment.indexAt(
+      chapters,
+      controller.plPlayerController.progress,
+    );
+    if (index != previous) {
+      previous = index;
+      child = builder(chapters, index);
+    }
+    return child;
+  });
+}
+
+Widget buildChapterBar(
+  VideoDetailController controller, {
+  required bool glass,
+  required ValueChanged<Duration>? onSeek,
+  bool edgeToEdge = false,
+}) {
+  if (!glass) {
+    return ViewPointSegmentProgressBar(
+      segments: controller.viewPointList,
+      onSeek: onSeek,
+    );
+  }
+  return buildCurrentChapter(
+    controller,
+    (chapters, index) => GlassChapterBar(
+      segments: chapters,
+      currentIndex: index,
+      edgeToEdge: edgeToEdge,
+      onSeek: onSeek,
+    ),
+  );
+}
+
 Widget buildDmChart(
   Color color,
   List<double> dmTrend,
-  VideoDetailController videoDetailController, [
+  VideoDetailController videoDetailController, {
   double offset = 0,
-]) {
+  required bool glassChapters,
+}) {
+  final showChapters =
+      videoDetailController.viewPointList.isNotEmpty &&
+      videoDetailController.showVP.value;
   return IgnorePointer(
     child: Container(
       height: 12,
       margin: EdgeInsets.only(
         bottom:
-            videoDetailController.viewPointList.isNotEmpty &&
-                videoDetailController.showVP.value
-            ? 19.25 + offset
-            : 4.25 + offset,
+            4.25 +
+            offset +
+            (showChapters ? (glassChapters ? GlassChapterBar.height : 15) : 0),
       ),
       child: LineChart(
         LineChartData(

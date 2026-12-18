@@ -51,6 +51,7 @@ import 'package:PiliPlus/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/common_btn.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/forward_seek.dart';
+import 'package:PiliPlus/plugin/pl_player/widgets/glass_chapter_bar.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
@@ -1443,6 +1444,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       fontSize: 12,
     );
     final isLive = plPlayerController.isLive;
+    final glassChapters =
+        GlassCapabilities.isIOS && isFullScreen && maxWidth > maxHeight;
 
     final child = Stack(
       fit: StackFit.passthrough,
@@ -1702,7 +1705,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   BottomControl(
                     animCtr: _animationController,
                     maxWidth: maxWidth,
-                    isFullScreen: true,
+                    glassChapters: glassChapters,
                     controller: plPlayerController,
                     videoDetailController: videoDetailController,
                     buildBottomControl: () => buildBottomControl(
@@ -1753,7 +1756,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                             BottomControl(
                               animCtr: _animationController,
                               maxWidth: maxWidth,
-                              isFullScreen: isFullScreen,
+                              glassChapters: glassChapters,
                               controller: plPlayerController,
                               videoDetailController: videoDetailController,
                               buildBottomControl: () => buildBottomControl(
@@ -1895,8 +1898,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           videoDetailController.showVP.value)
                         Padding(
                           padding: const .only(bottom: 4.25),
-                          child: ViewPointSegmentProgressBar(
-                            segments: videoDetailController.viewPointList,
+                          child: buildChapterBar(
+                            videoDetailController,
+                            glass: glassChapters,
+                            edgeToEdge: true,
                             onSeek: PlatformUtils.isMobile
                                 ? (position) {
                                     if (!plPlayerController
@@ -1912,7 +1917,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           videoDetailController.showDmTrendChart.value)
                         if (videoDetailController.dmTrend.value?.dataOrNull
                             case final list?)
-                          buildDmChart(primary, list, videoDetailController),
+                          buildDmChart(
+                            primary,
+                            list,
+                            videoDetailController,
+                            glassChapters: glassChapters,
+                          ),
                     ],
                   ),
                 );

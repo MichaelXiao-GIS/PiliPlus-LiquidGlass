@@ -74,6 +74,29 @@ class ViewPointSegment extends BaseSegment {
     this.to,
   });
 
+  String displayTitle(int index) {
+    final label = title?.trim();
+    return label == null || label.isEmpty ? '第 ${index + 1} 段' : label;
+  }
+
+  /// The first second of a new chapter belongs to that chapter. Keep the
+  /// final chapter selected when playback stops exactly at the end.
+  static int indexAt(List<ViewPointSegment> chapters, int seconds) {
+    if (chapters.isEmpty) return -1;
+    var low = 0;
+    var high = chapters.length - 1;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      final end = chapters[mid].to ?? chapters[mid + 1].from;
+      if (end != null && seconds >= end) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {

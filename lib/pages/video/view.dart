@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/keep_alive_wrapper.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_platform.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -44,6 +45,7 @@ import 'package:PiliPlus/pages/video/member/view.dart';
 import 'package:PiliPlus/pages/video/related/view.dart';
 import 'package:PiliPlus/pages/video/reply/controller.dart';
 import 'package:PiliPlus/pages/video/reply/view.dart';
+import 'package:PiliPlus/pages/video/view_point/glass_chapter_panel.dart';
 import 'package:PiliPlus/pages/video/view_point/view.dart';
 import 'package:PiliPlus/pages/video/widgets/header_control.dart';
 import 'package:PiliPlus/pages/video/widgets/intro_layout.dart';
@@ -1927,6 +1929,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   void showViewPoints() {
     if (isFullScreen || videoDetailController.showVideoSheet) {
+      if (GlassCapabilities.isIOS &&
+          isFullScreen &&
+          MediaQuery.orientationOf(context) == Orientation.landscape) {
+        // Leave the compact chapter track clear of the floating panel.
+        videoDetailController.plPlayerController.controls = false;
+      }
       final child = ViewPointsPage(
         enableSlide: false,
         videoDetailController: videoDetailController,
@@ -1934,6 +1942,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       );
       PageUtils.showVideoBottomSheet(
         context,
+        landscapeBuilder: GlassCapabilities.isIOS ? _landscapeChapters : null,
         child: videoDetailController.plPlayerController.darkVideoPage
             ? Theme(data: theme, child: child)
             : child,
@@ -1947,6 +1956,28 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       );
     }
+  }
+
+  Widget _landscapeChapters(BuildContext context) {
+    final player = videoDetailController.plPlayerController;
+    final enabled = videoDetailController.showVP;
+    void close() => Navigator.of(context).pop();
+    return Obx(() {
+      final showProgress = enabled.value;
+      return buildCurrentChapter(videoDetailController, (chapters, index) {
+        return GlassChapterPanel(
+          segments: chapters,
+          currentIndex: index,
+          showProgress: showProgress,
+          onShowProgressChanged: enabled.call,
+          onClose: close,
+          onSeek: (time) {
+            close();
+            player.seekTo(time);
+          },
+        );
+      });
+    });
   }
 
   void onShowMemberPage(int? mid) {

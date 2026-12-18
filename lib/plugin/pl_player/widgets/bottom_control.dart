@@ -14,7 +14,7 @@ class BottomControl extends StatelessWidget {
   const BottomControl({
     super.key,
     required this.maxWidth,
-    required this.isFullScreen,
+    required this.glassChapters,
     required this.animCtr,
     required this.controller,
     required this.buildBottomControl,
@@ -22,7 +22,7 @@ class BottomControl extends StatelessWidget {
   });
 
   final double maxWidth;
-  final bool isFullScreen;
+  final bool glassChapters;
   final AnimationController animCtr;
   final PlPlayerController controller;
   final ValueGetter<Widget> buildBottomControl;
@@ -135,8 +135,9 @@ class BottomControl extends StatelessWidget {
                         videoDetailController.showVP.value)
                       Padding(
                         padding: const .only(bottom: 8.75),
-                        child: ViewPointSegmentProgressBar(
-                          segments: videoDetailController.viewPointList,
+                        child: buildChapterBar(
+                          videoDetailController,
+                          glass: glassChapters,
                           onSeek: PlatformUtils.isDesktop
                               ? controller.seekTo
                               : null,
@@ -145,7 +146,13 @@ class BottomControl extends StatelessWidget {
                     if (videoDetailController.showDmTrendChart.value)
                       if (videoDetailController.dmTrend.value?.dataOrNull
                           case final list?)
-                        buildDmChart(primary, list, videoDetailController, 4.5),
+                        buildDmChart(
+                          primary,
+                          list,
+                          videoDetailController,
+                          offset: 4.5,
+                          glassChapters: glassChapters,
+                        ),
                   ],
                 ),
               ),
