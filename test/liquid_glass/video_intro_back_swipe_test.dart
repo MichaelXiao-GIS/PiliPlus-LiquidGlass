@@ -1,5 +1,9 @@
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart' show popScope;
+import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
+    show touchSlopH;
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_platform.dart';
+import 'package:PiliPlus/common/widgets/scroll_physics.dart'
+    show kSpringDescription, tabBarView;
 import 'package:PiliPlus/pages/video/widgets/video_detail_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/video_intro_back_swipe.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,7 +41,41 @@ class _VideoFixture {
             origin: Offset.zero,
             insets: EdgeInsets.zero,
             builder: (_, size) {
-              final width = VideoPaneWidth.landscape(size);
+              final split = size.width > size.height;
+              final width = split ? VideoPaneWidth.landscape(size) : size.width;
+              final intro = ValueListenableBuilder(
+                valueListenable: enabled,
+                builder: (_, active, child) => VideoIntroBackSwipe(
+                  enabled: active,
+                  child: child!,
+                ),
+                child: CustomScrollView(
+                  controller: scroll,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: TextButton(
+                        onPressed: () => taps++,
+                        child: const Text('Follow'),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 48,
+                        child: ListView.builder(
+                          controller: chapters,
+                          scrollDirection: Axis.horizontal,
+                          itemCount: 40,
+                          itemExtent: 100,
+                          itemBuilder: (_, i) => Center(child: Text('Part $i')),
+                        ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: 1000),
+                    ),
+                  ],
+                ),
+              );
               return Row(
                 children: [
                   SizedBox(
@@ -62,50 +100,29 @@ class _VideoFixture {
                           ),
                         ),
                         Expanded(
-                          child: ValueListenableBuilder(
-                            valueListenable: enabled,
-                            builder: (_, active, child) => VideoIntroBackSwipe(
-                              enabled: active,
-                              child: child!,
-                            ),
-                            child: CustomScrollView(
-                              controller: scroll,
-                              slivers: [
-                                SliverToBoxAdapter(
-                                  child: TextButton(
-                                    onPressed: () => taps++,
-                                    child: const Text('Follow'),
+                          child: split
+                              ? intro
+                              : DefaultTabController(
+                                  length: 2,
+                                  child: tabBarView(
+                                    deferToHorizontalChildren: true,
+                                    children: [
+                                      intro,
+                                      const Center(child: Text('Comments')),
+                                    ],
                                   ),
                                 ),
-                                SliverToBoxAdapter(
-                                  child: SizedBox(
-                                    height: 48,
-                                    child: ListView.builder(
-                                      controller: chapters,
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: 40,
-                                      itemExtent: 100,
-                                      itemBuilder: (_, i) =>
-                                          Center(child: Text('Part $i')),
-                                    ),
-                                  ),
-                                ),
-                                const SliverToBoxAdapter(
-                                  child: SizedBox(height: 1000),
-                                ),
-                              ],
-                            ),
-                          ),
                         ),
                       ],
                     ),
                   ),
-                  const Expanded(
-                    child: ColoredBox(
-                      color: Colors.blueGrey,
-                      child: SizedBox.expand(),
+                  if (split)
+                    const Expanded(
+                      child: ColoredBox(
+                        color: Colors.blueGrey,
+                        child: SizedBox.expand(),
+                      ),
                     ),
-                  ),
                 ],
               );
             },
@@ -128,12 +145,13 @@ const _blank = Offset(380, 835);
 
 Future<_VideoFixture> _open(
   WidgetTester tester, {
+  Size size = const Size(1376, 1032),
   bool pad = true,
   bool reduceMotion = false,
   Transition transition = Transition.native,
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(1376, 1032);
+  tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   final messenger = tester.binding.defaultBinaryMessenger
     ..setMockMethodCallHandler(
@@ -153,6 +171,10 @@ Future<_VideoFixture> _open(
 }
 
 void main() {
+  setUpAll(() {
+    touchSlopH = 18;
+    kSpringDescription = const ClampingScrollPhysics().spring;
+  });
   tearDown(Get.reset);
   testWidgets('iPad blank intro follows right swipe, cancels, then pops once', (
     tester,
@@ -234,13 +256,124 @@ void main() {
     variant: _ios,
   );
 
-  testWidgets('a wide phone does not gain an intro-wide back gesture', (
+  for (final size in const [
+    Size(320, 568),
+    Size(375, 667),
+    Size(402, 874),
+    Size(874, 402),
+    Size(669, 951),
+    Size(951, 669),
+  ]) {
+    for (final transition in [
+      Transition.native,
+      Transition.cupertino,
+      Transition.cupertinoDialog,
+    ]) {
+      testWidgets(
+        'phone $size $transition tracks, holds, reverses and pops once',
+        (tester) async {
+          final video = await _open(
+            tester,
+            pad: false,
+            size: size,
+            transition: transition,
+          );
+          final nav = Get.key.currentState!;
+          final intro = find.byType(VideoIntroBackSwipe);
+          final start = tester.getBottomLeft(intro) + const Offset(80, -18);
+          final gesture = await tester.startGesture(start);
+          await gesture.moveBy(const Offset(168, 0));
+          await tester.pump();
+          expect(nav.userGestureInProgress, isTrue);
+          expect(tester.getTopLeft(intro).dx, closeTo(168, 1));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.getTopLeft(intro).dx, closeTo(168, 1));
+          await gesture.moveBy(const Offset(-120, 0));
+          await tester.pump();
+          expect(tester.getTopLeft(intro).dx, closeTo(48, 1));
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(intro).dx, 0);
+          expect(video.popped, 0);
+          expect(nav.userGestureInProgress, isFalse);
+          await tester.timedDragFrom(
+            start,
+            const Offset(200, 2),
+            const Duration(milliseconds: 600),
+          );
+          await tester.pumpAndSettle();
+          expect(video.popped, 1);
+          expect(find.text('Open'), findsOneWidget);
+          expect(nav.userGestureInProgress, isFalse);
+        },
+        variant: _ios,
+      );
+    }
+  }
+
+  testWidgets(
+    'phone preserves comments paging, taps, chapters, scroll and seek',
+    (tester) async {
+      final video = await _open(
+        tester,
+        pad: false,
+        size: const Size(402, 874),
+        transition: Transition.cupertino,
+      );
+      const blank = Offset(330, 650);
+      await tester.dragFrom(blank, const Offset(-295, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Comments').hitTestable(), findsOneWidget);
+      await tester.dragFrom(const Offset(60, 650), const Offset(295, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Follow'));
+      expect(video.taps, 1);
+      final chapters = tester.getCenter(find.byType(ListView));
+      await tester.dragFrom(chapters, const Offset(-165, 0));
+      await tester.pumpAndSettle();
+      final offset = video.chapters.offset;
+      expect(offset, greaterThan(100));
+      await tester.dragFrom(chapters, const Offset(150, 0));
+      await tester.pumpAndSettle();
+      expect(video.chapters.offset, lessThan(offset));
+      await tester.dragFrom(blank, const Offset(5, -230));
+      await tester.pumpAndSettle();
+      expect(video.scroll.offset, greaterThan(180));
+      await tester.dragFrom(const Offset(80, 140), const Offset(190, 0));
+      await tester.pumpAndSettle();
+      expect(video.seeks, 1);
+      expect(video.popped, 0);
+      expect(Get.key.currentState!.userGestureInProgress, isFalse);
+    },
+    variant: _ios,
+  );
+
+  testWidgets('sensitive tabs still allow gradual intro and episode drags', (
     tester,
   ) async {
-    final video = await _open(tester, pad: false);
-    await tester.dragFrom(_blank, const Offset(350, 0));
-    await tester.pumpAndSettle();
-    expect(video.popped, 0);
+    touchSlopH = 6;
+    addTearDown(() => touchSlopH = 18);
+    final video = await _open(
+      tester,
+      pad: false,
+      size: const Size(402, 874),
+      transition: Transition.cupertino,
+    );
+    Future<void> slowDrag(Offset from, double step) async {
+      final touch = await tester.startGesture(from);
+      for (var i = 0; i < 28; i++) {
+        await touch.moveBy(Offset(step, 0));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await touch.up();
+      await tester.pumpAndSettle();
+    }
+
+    await slowDrag(tester.getCenter(find.byType(ListView)), -6);
+    expect(video.chapters.offset, greaterThan(100));
+    expect(find.text('Follow').hitTestable(), findsOneWidget);
+    await slowDrag(const Offset(54, 650), 6);
+    expect(video.popped, 1);
   }, variant: _ios);
 
   testWidgets('switching to fullscreen mid-swipe releases navigation', (
@@ -298,11 +431,15 @@ void main() {
           transition: transition,
           reduceMotion: transition == Transition.native,
         );
-        await tester.timedDrag(
-          find.text('Follow'),
-          const Offset(260, 0),
-          const Duration(milliseconds: 350),
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text('Follow')),
         );
+        await gesture.moveBy(const Offset(260, 0));
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(Get.key.currentState!.userGestureInProgress, isFalse);
+        expect(tester.getTopLeft(find.byType(VideoIntroBackSwipe)).dx, 0);
+        expect(video.popped, 0);
+        await gesture.up();
         await tester.pumpAndSettle();
         expect(video.taps, 0);
         expect(video.popped, 1);

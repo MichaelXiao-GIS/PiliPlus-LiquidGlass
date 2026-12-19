@@ -601,6 +601,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   Expanded(
                     child: tabBarView(
                       hitTestBehavior: .translucent,
+                      deferToHorizontalChildren:
+                          GlassCapabilities.isIOS &&
+                          !videoDetailController.isFileSource,
                       controller: videoDetailController.tabCtr,
                       children: [
                         videoIntro(isHorizontal: false, needCtr: false),
@@ -816,6 +819,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   buildTabBar(),
                   Expanded(
                     child: tabBarView(
+                      deferToHorizontalChildren:
+                          GlassCapabilities.isIOS &&
+                          !videoDetailController.isFileSource,
                       controller: videoDetailController.tabCtr,
                       children: [
                         videoIntro(
@@ -938,14 +944,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 child: SizedBox(
                   width: width,
                   height: introHeight,
-                  child: VideoIntroBackSwipe(
-                    enabled: !isFullScreen,
-                    child: videoIntro(
-                      width: width,
-                      height: introHeight,
-                      needRelated: false,
-                      needCtr: false,
-                    ),
+                  child: videoIntro(
+                    width: width,
+                    height: introHeight,
+                    needRelated: false,
+                    needCtr: false,
                   ),
                 ),
               ),
@@ -1727,7 +1730,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       );
     }
-    return KeepAliveWrapper(child: child);
+    return KeepAliveWrapper(
+      child: VideoIntroBackSwipe(
+        enabled:
+            !isFullScreen &&
+            (isPortrait || videoDetailController.horizontalScreen),
+        child: child,
+      ),
+    );
   }
 
   Widget get seasonPanel {

@@ -1,11 +1,34 @@
+import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
+    show InitialPositionMixin;
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_platform.dart';
 import 'package:flutter/gestures.dart'
-    show DragStartBehavior, PointerDeviceKind;
+    show DragStartBehavior, HorizontalDragGestureRecognizer, PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart' show Get, GetNavigation, Transition;
 
-/// Extend back navigation into the iPad's under-video pane only. A horizontal
-/// scroller inside the intro still gets first refusal in the gesture arena.
+/// Claim only rightward drags. Leftward drags must reach the parent tab view,
+/// and horizontal lists inside the intro still get first refusal.
+class _IntroBackDrag extends HorizontalDragGestureRecognizer
+    with InitialPositionMixin {
+  _IntroBackDrag() : super(supportedDevices: const {PointerDeviceKind.touch}) {
+    onlyAcceptDragOnThreshold = true;
+    dragStartBehavior = DragStartBehavior.down;
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) =>
+      globalDistanceMoved >
+          (lastPosition.global.dy - initialPosition!.dy).abs() * 1.5 &&
+      super.hasSufficientGlobalDistanceToAccept(
+        pointerDeviceKind,
+        deviceTouchSlop,
+      );
+}
+
+/// Interactive back navigation confined to the video introduction on iOS.
 class VideoIntroBackSwipe extends StatefulWidget {
   const VideoIntroBackSwipe({
     super.key,
@@ -24,6 +47,7 @@ class _VideoIntroBackSwipeState extends State<VideoIntroBackSwipe> {
   PageRoute<dynamic>? _route;
   Offset? _origin;
   double _distance = 0;
+  double _routeWidth = 0;
   bool _interactive = false;
 
   void _start(DragStartDetails details) {
@@ -38,7 +62,7 @@ class _VideoIntroBackSwipeState extends State<VideoIntroBackSwipe> {
     final delta = details.globalPosition - origin;
     if (_route == null) {
       final route = ModalRoute.of(context);
-      if (delta.dx <= delta.dy.abs() * 1.5 ||
+      if (delta.dx <= 0 ||
           route is! PageRoute ||
           !route.isCurrent ||
           !route.popGestureEnabled ||
@@ -47,16 +71,23 @@ class _VideoIntroBackSwipeState extends State<VideoIntroBackSwipe> {
         return;
       }
       _route = route;
-      _interactive =
-          Get.defaultTransition == Transition.native &&
-          GlassCapabilities.duration(context) != Duration.zero;
-      if (_interactive) route.handleStartBackGesture(progress: 1);
+      _interactive = switch (Get.defaultTransition) {
+        Transition.native ||
+        Transition.cupertino ||
+        Transition.cupertinoDialog =>
+          GlassCapabilities.duration(context) != Duration.zero,
+        _ => false,
+      };
+      if (_interactive) {
+        // A split pane's MediaQuery can exclude insets. The whole route moves.
+        _routeWidth = route.navigator!.overlay!.context.size!.width;
+        route.handleStartBackGesture(progress: 1);
+      }
     }
     _distance = delta.dx;
     if (_interactive) {
-      final width = MediaQuery.sizeOf(context).width;
       _route!.handleUpdateBackGestureProgress(
-        progress: (1 - _distance / width).clamp(0.0, 1.0),
+        progress: (1 - _distance / _routeWidth).clamp(0.0, 1.0),
       );
     }
   }
@@ -64,7 +95,7 @@ class _VideoIntroBackSwipeState extends State<VideoIntroBackSwipe> {
   void _end(DragEndDetails details) {
     final route = _route;
     final velocity = details.velocity.pixelsPerSecond.dx;
-    final threshold = (context.size!.width * .18).clamp(88.0, 150.0);
+    final threshold = (context.size!.width * .22).clamp(72.0, 150.0);
     final commit =
         _distance >= threshold && velocity > -400 ||
         _distance >= 44 && velocity >= 650;
@@ -126,19 +157,24 @@ class _VideoIntroBackSwipeState extends State<VideoIntroBackSwipe> {
 
   @override
   Widget build(BuildContext context) {
-    if (!GlassCapabilities.isIOS || !GlassCapabilities.of(context).isPad) {
-      return widget.child;
-    }
+    if (!GlassCapabilities.isIOS) return widget.child;
     return Listener(
       onPointerCancel: (_) => _cancel(),
-      child: GestureDetector(
+      child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
-        supportedDevices: const {PointerDeviceKind.touch},
-        dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragStart: widget.enabled ? _start : null,
-        onHorizontalDragUpdate: widget.enabled ? _update : null,
-        onHorizontalDragEnd: widget.enabled ? _end : null,
-        onHorizontalDragCancel: widget.enabled ? _cancel : null,
+        gestures: {
+          if (widget.enabled)
+            _IntroBackDrag:
+                GestureRecognizerFactoryWithHandlers<_IntroBackDrag>(
+                  _IntroBackDrag.new,
+                  (drag) => drag
+                    ..gestureSettings = MediaQuery.gestureSettingsOf(context)
+                    ..onStart = _start
+                    ..onUpdate = _update
+                    ..onEnd = _end
+                    ..onCancel = _cancel,
+                ),
+        },
         child: widget.child,
       ),
     );

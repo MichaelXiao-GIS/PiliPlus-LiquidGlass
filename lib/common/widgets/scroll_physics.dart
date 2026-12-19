@@ -1,19 +1,36 @@
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 Widget tabBarView({
   required List<Widget> children,
   TabController? controller,
   HitTestBehavior hitTestBehavior = .opaque,
+  bool deferToHorizontalChildren = false,
 }) => TabBarView(
   controller: controller,
   physics: tabBarScrollPhysics,
   hitTestBehavior: hitTestBehavior,
-  horizontalDragGestureRecognizer: CustomHorizontalDragGestureRecognizer.new,
+  horizontalDragGestureRecognizer: deferToHorizontalChildren
+      ? _NestedTabDrag.new
+      : CustomHorizontalDragGestureRecognizer.new,
   children: children,
 );
+
+// A custom tab threshold below the system touch slop would claim the drag
+// before an inner horizontal list or back gesture can recognize it.
+class _NestedTabDrag extends CustomHorizontalDragGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind kind,
+    double? slop,
+  ) =>
+      (kind != PointerDeviceKind.touch ||
+          globalDistanceMoved.abs() > deviceTouchSlop) &&
+      super.hasSufficientGlobalDistanceToAccept(kind, slop);
+}
 
 SpringDescription kSpringDescription = _customSpringDescription();
 
