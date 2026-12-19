@@ -134,6 +134,7 @@ final class LiquidGlassPlugin: NSObject, FlutterPlugin {
     result([
       "nativeGlass": nativeGlass,
       "nativeTabs": true,
+      "isPad": UIDevice.current.userInterfaceIdiom == .pad,
       "reduceTransparency": UIAccessibility.isReduceTransparencyEnabled,
       "reduceMotion": UIAccessibility.isReduceMotionEnabled,
       "window": geometry.snapshot(),

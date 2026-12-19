@@ -52,6 +52,7 @@ import 'package:PiliPlus/pages/video/widgets/intro_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/player_focus.dart';
 import 'package:PiliPlus/pages/video/widgets/video_detail_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/video_detail_tabs.dart';
+import 'package:PiliPlus/pages/video/widgets/video_intro_back_swipe.dart';
 import 'package:PiliPlus/pages/video/widgets/video_status_bar_scope.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/fullscreen_mode.dart';
@@ -937,11 +938,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 child: SizedBox(
                   width: width,
                   height: introHeight,
-                  child: videoIntro(
-                    width: width,
-                    height: introHeight,
-                    needRelated: false,
-                    needCtr: false,
+                  child: VideoIntroBackSwipe(
+                    enabled: !isFullScreen,
+                    child: videoIntro(
+                      width: width,
+                      height: introHeight,
+                      needRelated: false,
+                      needCtr: false,
+                    ),
                   ),
                 ),
               ),

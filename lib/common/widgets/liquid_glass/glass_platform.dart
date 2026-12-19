@@ -9,6 +9,7 @@ class GlassCapabilities {
   const GlassCapabilities({
     this.nativeGlass = false,
     this.nativeTabs = false,
+    this.isPad = false,
     this.reduceTransparency = false,
     this.reduceMotion = false,
     this.window = const GlassWindowGeometry(),
@@ -16,6 +17,7 @@ class GlassCapabilities {
 
   final bool nativeGlass;
   final bool nativeTabs;
+  final bool isPad;
 
   static const channel = MethodChannel('piliplus/liquid_glass');
   static ValueChanged<int>? onNativeTabSelected;
@@ -70,6 +72,7 @@ class _GlassPlatformScopeState extends State<GlassPlatformScope>
             () => _value = GlassCapabilities(
               nativeGlass: _value.nativeGlass,
               nativeTabs: _value.nativeTabs,
+              isPad: _value.isPad,
               reduceTransparency: _value.reduceTransparency,
               reduceMotion: _value.reduceMotion,
               window: GlassWindowGeometry.fromMap(call.arguments as Map),
@@ -91,6 +94,7 @@ class _GlassPlatformScopeState extends State<GlassPlatformScope>
         _value = GlassCapabilities(
           nativeGlass: data['nativeGlass'] == true,
           nativeTabs: data['nativeTabs'] == true,
+          isPad: data['isPad'] == true,
           reduceTransparency: data['reduceTransparency'] == true,
           reduceMotion: data['reduceMotion'] == true,
           window: GlassWindowGeometry.fromMap(
