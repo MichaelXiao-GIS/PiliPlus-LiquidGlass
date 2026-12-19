@@ -36,6 +36,7 @@ import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:PiliPlus/pages/video/widgets/header_mixin.dart';
+import 'package:PiliPlus/pages/video/widgets/inline_player_menu.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
@@ -364,10 +365,62 @@ class HeaderControlState extends State<HeaderControl>
   /// 设置面板
   void showSettingSheet() {
     final grouped = GlassCapabilities.isIOS && isFullScreen;
+    final inline = GlassCapabilities.isIOS && !isFullScreen;
     final extraControls = GlassPlayerExtraControls.of(context);
-    showBottomSheet(
+    void present(StatefulWidgetBuilder builder) {
+      if (!inline) {
+        showBottomSheet(builder);
+        return;
+      }
+      showInlinePlayerMenu(
+        context,
+        child: Theme(
+          data: theme ?? Theme.of(context),
+          child: StatefulBuilder(builder: builder),
+        ),
+      );
+    }
+
+    present(
       (context, setState) {
         final theme = grouped ? ThemeData.dark() : Theme.of(context);
+        final actions = [
+          InlinePlayerAction(
+            icon: Icons.watch_later_outlined,
+            label: inline ? '稍后再看' : '添加至「稍后再看」',
+            onTap: () {
+              Get.back();
+              introController.viewLater();
+            },
+          ),
+          if (videoDetailCtr.epId == null)
+            InlinePlayerAction(
+              icon: Icons.note_alt_outlined,
+              label: '查看笔记',
+              onTap: () {
+                Get.back();
+                videoDetailCtr.showNoteList(this.context);
+              },
+            ),
+          if (!isFileSource)
+            InlinePlayerAction(
+              icon: MdiIcons.folderDownloadOutline,
+              label: '离线缓存',
+              onTap: () {
+                Get.back();
+                videoDetailCtr.onDownload(this.context);
+              },
+            ),
+          if (widget.videoDetailCtr.cover.value.isNotEmpty)
+            InlinePlayerAction(
+              icon: Icons.image_outlined,
+              label: '保存封面',
+              onTap: () {
+                Get.back();
+                ImageUtils.downloadImg([widget.videoDetailCtr.cover.value]);
+              },
+            ),
+        ];
 
         final children = <Widget>[
           if (grouped) ...[
@@ -442,50 +495,16 @@ class HeaderControlState extends State<HeaderControl>
                       ),
               ),
           ],
-          ListTile(
-            dense: true,
-            onTap: () {
-              Get.back();
-              introController.viewLater();
-            },
-            leading: const Icon(Icons.watch_later_outlined, size: 20),
-            title: const Text('添加至「稍后再看」', style: titleStyle),
-          ),
-          if (videoDetailCtr.epId == null)
-            ListTile(
-              dense: true,
-              onTap: () {
-                Get.back();
-                videoDetailCtr.showNoteList(context);
-              },
-              leading: const Icon(Icons.note_alt_outlined, size: 20),
-              title: const Text('查看笔记', style: titleStyle),
-            ),
-          if (!isFileSource)
-            ListTile(
-              dense: true,
-              onTap: () {
-                Get.back();
-                videoDetailCtr.onDownload(this.context);
-              },
-              leading: const Icon(
-                MdiIcons.folderDownloadOutline,
-                size: 20,
+          if (inline)
+            const InlinePlayerMenuHeading('播放控制')
+          else
+            for (final action in actions)
+              ListTile(
+                dense: true,
+                onTap: action.onTap,
+                leading: Icon(action.icon, size: 20),
+                title: Text(action.label, style: titleStyle),
               ),
-              title: const Text('离线缓存', style: titleStyle),
-            ),
-          if (widget.videoDetailCtr.cover.value.isNotEmpty)
-            ListTile(
-              dense: true,
-              onTap: () {
-                Get.back();
-                ImageUtils.downloadImg([
-                  widget.videoDetailCtr.cover.value,
-                ]);
-              },
-              leading: const Icon(Icons.image_outlined, size: 20),
-              title: const Text('保存封面', style: titleStyle),
-            ),
           ListTile(
             dense: true,
             onTap: () {
@@ -533,6 +552,7 @@ class HeaderControlState extends State<HeaderControl>
               title: const Text('重载视频', style: titleStyle),
             ),
           ],
+          if (inline) const InlinePlayerMenuHeading('画面与音质'),
           PopupListTile<SuperResolutionType>(
             dense: true,
             leading: const Icon(
@@ -584,12 +604,12 @@ class HeaderControlState extends State<HeaderControl>
               onTap: () async {
                 Get.back();
                 final result = await showDialog<CDNService>(
-                  context: context,
+                  context: this.context,
                   builder: (context) => CdnSelectDialog(
                     sample: videoInfo.dash?.video?.firstOrNull,
                   ),
                 );
-                if (result != null) {
+                if (mounted && result != null) {
                   VideoUtils.cdnService = result;
                   setting.put(SettingBoxKey.CDNService, result.name);
                   SmartDialog.showToast('已设置为 ${result.desc}，正在重载视频');
@@ -735,6 +755,7 @@ class HeaderControlState extends State<HeaderControl>
             descPosType: .subtitle,
             descStyle: subTitleStyle,
           ),
+          if (inline) const InlinePlayerMenuHeading('弹幕与字幕'),
           ListTile(
             dense: true,
             onTap: () {
@@ -808,6 +829,7 @@ class HeaderControlState extends State<HeaderControl>
               leading: const Icon(Icons.download_outlined, size: 20),
               title: const Text('保存字幕', style: titleStyle),
             ),
+          if (inline) const InlinePlayerMenuHeading('其他'),
           if (plPlayerController.videoPlayerController case final player?)
             ListTile(
               dense: true,
@@ -835,6 +857,9 @@ class HeaderControlState extends State<HeaderControl>
                 child: Wrap(alignment: WrapAlignment.end, children: items),
               ),
         ];
+        if (inline) {
+          return InlinePlayerMenu(actions: actions, children: children);
+        }
         if (grouped) {
           return Theme(
             data: theme,
