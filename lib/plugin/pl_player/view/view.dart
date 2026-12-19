@@ -1872,6 +1872,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     videoDetailController.viewPointList.isNotEmpty &&
                     videoDetailController.showVP.value;
                 final edgeChapters = glassChapters && hasChapters;
+                final chapterEnds = edgeChapters
+                    ? GlassChapterBar.dividers(
+                        videoDetailController.viewPointList,
+                      )
+                    : const <double>[];
                 final showTitles =
                     !edgeChapters || plPlayerController.isSeeking.value;
                 return Offstage(
@@ -1891,6 +1896,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           thumbColor: primary,
                           thumbGlowColor: thumbGlowColor,
                           barHeight: 3.5,
+                          chapterEnds: chapterEnds,
                           thumbRadius: 2.5,
                         ),
                       ),

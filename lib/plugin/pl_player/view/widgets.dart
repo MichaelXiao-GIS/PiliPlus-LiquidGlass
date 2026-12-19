@@ -51,7 +51,7 @@ Widget buildDmChart(
   Color color,
   List<double> dmTrend,
   VideoDetailController videoDetailController, {
-  double offset = 0,
+  bool edgeToEdge = true,
   required bool glassChapters,
   bool showTitles = true,
   Duration transition = Duration.zero,
@@ -60,6 +60,12 @@ Widget buildDmChart(
       showTitles &&
       videoDetailController.viewPointList.isNotEmpty &&
       videoDetailController.showVP.value;
+  final trackOffset = edgeToEdge
+      ? GlassChapterBar.trackOffset
+      : GlassChapterBar.dockTrackOffset;
+  final glassHeight = edgeToEdge
+      ? GlassChapterBar.edgeHeight
+      : GlassChapterBar.dockHeight;
   return IgnorePointer(
     child: AnimatedContainer(
       duration: transition,
@@ -67,9 +73,8 @@ Widget buildDmChart(
       height: 12,
       margin: EdgeInsets.only(
         bottom:
-            GlassChapterBar.trackOffset +
-            offset +
-            (showChapters ? (glassChapters ? GlassChapterBar.height : 15) : 0),
+            trackOffset +
+            (showChapters ? (glassChapters ? glassHeight : 15) : 0),
       ),
       child: LineChart(
         LineChartData(

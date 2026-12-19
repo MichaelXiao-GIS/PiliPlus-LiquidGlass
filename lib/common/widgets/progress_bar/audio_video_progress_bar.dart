@@ -46,6 +46,7 @@ class ProgressBar extends LeafRenderObjectWidget {
     this.onDragUpdate,
     this.onDragEnd,
     this.barHeight = 5.0,
+    this.chapterEnds = const [],
     required this.baseBarColor,
     required this.progressBarColor,
     required this.bufferedBarColor,
@@ -132,6 +133,9 @@ class ProgressBar extends LeafRenderObjectWidget {
   /// The vertical thickness of the progress bar.
   final double barHeight;
 
+  /// Fractional chapter boundaries, drawn on the track below the thumb.
+  final List<double> chapterEnds;
+
   /// The color of the progress bar before playback has started.
   ///
   /// By default it is a transparent version of your theme's primary color.
@@ -201,6 +205,7 @@ class ProgressBar extends LeafRenderObjectWidget {
       onDragUpdate: onDragUpdate,
       onDragEnd: onDragEnd,
       barHeight: barHeight,
+      chapterEnds: chapterEnds,
       baseBarColor: baseBarColor,
       progressBarColor: progressBarColor,
       bufferedBarColor: bufferedBarColor,
@@ -228,6 +233,7 @@ class ProgressBar extends LeafRenderObjectWidget {
       ..onDragUpdate = onDragUpdate
       ..onDragEnd = onDragEnd
       ..barHeight = barHeight
+      ..chapterEnds = chapterEnds
       ..baseBarColor = baseBarColor
       ..progressBarColor = progressBarColor
       ..bufferedBarColor = bufferedBarColor
@@ -354,6 +360,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     ThumbDragUpdateCallback? onDragUpdate,
     VoidCallback? onDragEnd,
     required this._barHeight,
+    this._chapterEnds = const [],
     required this._baseBarColor,
     required this._progressBarColor,
     required this._bufferedBarColor,
@@ -557,6 +564,13 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     _onDragEndUserCallback = value;
   }
 
+  List<double> _chapterEnds;
+  set chapterEnds(List<double> value) {
+    if (identical(_chapterEnds, value)) return;
+    _chapterEnds = value;
+    markNeedsPaint();
+  }
+
   /// The vertical thickness of the bar that the thumb moves along.
   double get barHeight => _barHeight;
   double _barHeight;
@@ -719,6 +733,21 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     _drawBaseBar(canvas, localSize);
     _drawBufferedBar(canvas, localSize);
     _drawCurrentProgressBar(canvas, localSize);
+    if (_chapterEnds.isNotEmpty) {
+      final paint = Paint()
+        ..color = Colors.black87
+        ..strokeWidth = 2;
+      final cap = _barHeight / 2;
+      final center = localSize.height / 2;
+      for (final end in _chapterEnds) {
+        final x = cap + end * (localSize.width - _barHeight);
+        canvas.drawLine(
+          Offset(x, center - cap),
+          Offset(x, center + cap),
+          paint,
+        );
+      }
+    }
     _drawThumb(canvas, localSize);
     canvas.restore();
   }

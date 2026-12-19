@@ -18,7 +18,7 @@
 
 本项目基于 [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1)。现在可以管理直播粉丝勋章、展开动态全文、按回复关系查看和保存评论串，还能给已缓存的视频补下字幕、分段和音量信息。
 
-测试版 46 支持在 iPad 横屏双栏视频页中，从播放器下方的简介、操作按钮行或空白处向右滑动返回。默认转场下页面跟随手指移动，短距离慢滑松手后回弹。播放器和右侧列表保留原有手势。[验证记录](docs/IPAD_INTRO_SWIPE_TEST46.md)
+测试版 47 修复了横屏播放时分段标题遮挡进度圆点的问题。拖动时圆点完整可见，跨过分段刻度时标题同步高亮。控制栏高度和视频画面尺寸保持不变。[验证记录](docs/CHAPTER_THUMB_TEST47.md)
 
 ## 本分支的主要改动
 
@@ -76,7 +76,7 @@ iPhone 首页两张图展示测试版 35 的底栏。Duo 横屏截图来自测�
 
 ## 下载与安装
 
-前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 46](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test46)（应用版本 2.2.1，构建号 46）。后续更新以 Releases 为准。
+前往本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 下载 IPA。当前版本为 [PiliPlus Liquid Glass 测试版 47](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test47)（应用版本 2.2.1，构建号 47）。后续更新以 Releases 为准。
 
 - **安装包**支持 iPhone 和 iPad，使用 arm64 Release 构建，最低支持 iOS / iPadOS 15。
 - **玻璃效果**：iOS 26 及以上使用原生 Liquid Glass；较旧系统使用兼容材质。

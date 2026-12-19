@@ -6,10 +6,10 @@
 
 从本仓库的 [Releases](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases) 选择最新测试版，下载名称以 `.ipa` 结尾的附件。
 
-当前版本为 [测试版 46](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test46)。
+当前版本为 [测试版 47](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test47)。
 
-- 应用版本 2.2.1，构建号 46。iPad 横屏双栏视频页支持从播放器下方的简介、操作按钮行和空白处右滑返回。[手势说明与验证记录](IPAD_INTRO_SWIPE_TEST46.md)
-- 安装包为 `PiliPlus-LiquidGlass-2.2.1-test46-ios-arm64.ipa`。
+- 应用版本 2.2.1，构建号 47。横屏播放时，分段标题与进度圆点之间留有间距，分隔线从圆点下方经过。[验证记录](CHAPTER_THUMB_TEST47.md)
+- 安装包为 `PiliPlus-LiquidGlass-2.2.1-test47-ios-arm64.ipa`。
 - 真机 arm64 Release 构建，使用 iOS 27.3 SDK，最低支持 iOS 15。
 - 原生 Liquid Glass 在 iOS 26 及以上启用；旧系统使用兼容材质。
 - 安装包只有打包用的 ad-hoc 签名，没有 Apple 开发者证书及设备描述文件，安装前需要重新签名。

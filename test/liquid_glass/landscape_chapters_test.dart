@@ -296,53 +296,77 @@ void main() {
     variant: _ios,
   );
 
-  testWidgets(
-    'the expanded player dock keeps the track draggable and respects the chapter switch',
-    (tester) async {
-      feedback.enableFeedback = false;
-      final video = _Video()..viewPointList.assignAll(_chapters);
-      final player = video.plPlayerController;
-      final animation = AnimationController(vsync: tester, value: 1);
-      addTearDown(animation.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: GlassPlayerChrome(
-            animation: animation,
-            header: const SizedBox.shrink(),
-            footer: BottomControl(
-              maxWidth: 800,
-              glassChapters: true,
-              animCtr: animation,
-              controller: player,
-              videoDetailController: video,
-              buildBottomControl: () => const SizedBox(height: 44),
+  for (final size in const [Size(874, 402), Size(951, 669), Size(1376, 1032)]) {
+    testWidgets(
+      'expanded dock clears the thumb and keeps chapters aligned at $size',
+      (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        feedback.enableFeedback = false;
+        final video = _Video()..viewPointList.assignAll(_chapters);
+        final player = video.plPlayerController;
+        final animation = AnimationController(vsync: tester, value: 1);
+        addTearDown(animation.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GlassPlayerChrome(
+              animation: animation,
+              header: const SizedBox.shrink(),
+              footer: BottomControl(
+                maxWidth: size.width,
+                glassChapters: true,
+                animCtr: animation,
+                controller: player,
+                videoDetailController: video,
+                buildBottomControl: () => const SizedBox(height: 44),
+              ),
             ),
           ),
-        ),
-      );
-      final track = tester.getRect(find.byType(ProgressBar));
-      final bar = find.byType(GlassChapterBar);
-      expect(tester.getRect(bar).bottom, lessThan(track.center.dy));
-      final gesture = await tester.startGesture(
-        track.centerLeft + const Offset(4, 0),
-      );
-      await gesture.moveTo(track.center);
-      await tester.pumpAndSettle();
-      expect(player.isSeeking.value, isTrue);
-      expect(tester.widget<GlassChapterBar>(bar).currentIndex, 20);
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(player.lastSeek, const Duration(seconds: 300));
-      video.showVP.value = false;
-      await tester.pumpAndSettle();
-      expect(bar, findsNothing);
-      expect(find.byType(ProgressBar), findsOneWidget);
-      video.showVP.value = true;
-      await tester.pumpAndSettle();
-      expect(tester.widget<GlassChapterBar>(bar).currentIndex, 20);
-    },
-    variant: _ios,
-  );
+        );
+        final progress = find.byType(ProgressBar);
+        final track = tester.getRect(progress);
+        final bar = find.byType(GlassChapterBar);
+        void checkTimeline(int index) {
+          expect(tester.widget<GlassChapterBar>(bar).currentIndex, index);
+          final slider = tester.widget<ProgressBar>(progress);
+          expect(slider.chapterEnds, _chapters.take(39).map((c) => c.end));
+          final title = find.byKey(ValueKey('chapter-label-$index'));
+          final clearance =
+              tester.getCenter(progress).dy - tester.getBottomLeft(title).dy;
+          expect(clearance - slider.thumbRadius, greaterThanOrEqualTo(2));
+          if (player.isSeeking.value) {
+            expect(clearance, greaterThan(slider.thumbGlowRadius));
+          }
+        }
+
+        checkTimeline(0);
+        final gesture = await tester.startGesture(
+          track.centerLeft + const Offset(4, 0),
+        );
+        for (final (point, index) in [
+          (track.centerRight, 39),
+          (track.centerLeft, 0),
+          (track.center, 20),
+        ]) {
+          await gesture.moveTo(point);
+          await tester.pumpAndSettle();
+          expect(player.isSeeking.value, isTrue);
+          checkTimeline(index);
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(player.lastSeek, const Duration(seconds: 300));
+        video.showVP.value = false;
+        await tester.pumpAndSettle();
+        expect(bar, findsNothing);
+        expect(tester.widget<ProgressBar>(progress).chapterEnds, isEmpty);
+        video.showVP.value = true;
+        await tester.pumpAndSettle();
+        expect(tester.widget<GlassChapterBar>(bar).currentIndex, 20);
+      },
+      variant: _ios,
+    );
+  }
 
   testWidgets(
     'the chapter route switches to the original sheet in portrait and dismisses outside',

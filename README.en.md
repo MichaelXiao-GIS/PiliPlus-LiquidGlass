@@ -18,7 +18,7 @@ This repository focuses on iPhone test builds, including window, safe-area and r
 
 This fork is based on [PiliPlus 2.2.1](https://github.com/bggRGjQaUbCoE/PiliPlus/releases/tag/2.2.1). You can now manage live fan medals, read full activity posts, follow and save comment threads, and update subtitles, chapters and volume data for downloaded videos.
 
-Build 46 adds swipe-back below the player in the two-column iPad landscape view. Swipe right from the video details, action row or blank space. With the default transition, the page follows your finger and springs back after a short, slow drag. The player and right panel keep their existing gestures. [Validation notes](docs/IPAD_INTRO_SWIPE_TEST46.md)
+Build 47 keeps the seek thumb clear of chapter titles and tick marks in landscape. The active title follows the scrub position. The controls and video keep their original dimensions. [Validation notes](docs/CHAPTER_THUMB_TEST47.md)
 
 ## Changes in this fork
 
@@ -76,7 +76,7 @@ The two iPhone Home screenshots show the tab bar in build 35. The Duo landscape 
 
 ## Download and install
 
-Download the IPA from [PiliPlus Liquid Glass test build 46](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test46), app version 2.2.1, build 46.
+Download the IPA from [PiliPlus Liquid Glass test build 47](https://github.com/MichaelXiao-GIS/PiliPlus-LiquidGlass/releases/tag/v2.2.1-liquid-glass.test47), app version 2.2.1, build 47.
 
 - **Package** supports arm64 iPhones and iPads running iOS or iPadOS 15 or later.
 - **Glass effects:** native Liquid Glass on iOS 26 and later, with a compatible material on older systems.

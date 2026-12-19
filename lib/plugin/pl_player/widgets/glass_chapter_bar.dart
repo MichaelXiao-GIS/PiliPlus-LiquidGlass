@@ -22,15 +22,29 @@ class GlassChapterBar extends StatelessWidget {
   final bool edgeToEdge;
   final bool showTitles;
 
-  static const height = 26.0;
+  // Leave room for the small edge thumb during the entire fade, and for
+  // the larger thumb and its pressed halo inside the dock.
+  static const _labelHeight = 23.0;
+  static const _edgeTravel = 2.0;
+  static const edgeHeight = _labelHeight + 3 + _edgeTravel;
+  static const dockHeight = _labelHeight + 9;
   static const edgeBottom = -2.2;
   static const trackOffset = 4.25;
+  static const dockTrackOffset = 8.75;
+
+  static List<double> dividers(Iterable<ViewPointSegment> segments) => [
+    for (final segment in segments)
+      if (segment.end > 0 && segment.end < 1) segment.end,
+  ];
 
   static Widget _transition(BuildContext context, double t, Widget? child) {
     if (t == 0) return const SizedBox.shrink();
     return Opacity(
       opacity: t,
-      child: Transform.translate(offset: Offset(0, 4 * (1 - t)), child: child),
+      child: Transform.translate(
+        offset: Offset(0, _edgeTravel * (1 - t)),
+        child: child,
+      ),
     );
   }
 
@@ -51,38 +65,28 @@ class GlassChapterBar extends StatelessWidget {
       ),
     );
     final duration = GlassCapabilities.duration(context, 160);
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -3.5,
-            height: 3.5,
-            child: CustomPaint(painter: _ChapterDividers(segments)),
-          ),
-          Positioned.fill(
-            left: edgeToEdge ? math.max(20, safe.left) : 0,
-            right: edgeToEdge ? math.max(20, safe.right) : 0,
-            bottom: 3,
-            // Reverse the same row on rapid re-grabs. Only the titles move.
-            child: !edgeToEdge || duration == Duration.zero
-                ? (showTitles ? titles : const SizedBox.shrink())
-                : IgnorePointer(
-                    ignoring: !showTitles,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: showTitles ? 1.0 : 0.0),
-                      duration: duration,
-                      curve: Curves.easeOutCubic,
-                      builder: _transition,
-                      child: titles,
-                    ),
-                  ),
-          ),
-        ],
+    return Padding(
+      padding: EdgeInsets.only(
+        left: edgeToEdge ? math.max(20, safe.left) : 0,
+        right: edgeToEdge ? math.max(20, safe.right) : 0,
+        bottom: (edgeToEdge ? edgeHeight : dockHeight) - _labelHeight,
+      ),
+      child: SizedBox(
+        height: _labelHeight,
+        width: double.infinity,
+        // Reverse the same row on rapid re-grabs. Only the titles move.
+        child: !edgeToEdge || duration == Duration.zero
+            ? (showTitles ? titles : const SizedBox.shrink())
+            : IgnorePointer(
+                ignoring: !showTitles,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: showTitles ? 1.0 : 0.0),
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  builder: _transition,
+                  child: titles,
+                ),
+              ),
       ),
     );
   }
@@ -268,27 +272,4 @@ class _GlassChapterScrubberState extends State<GlassChapterScrubber> {
       },
     ),
   );
-}
-
-class _ChapterDividers extends CustomPainter {
-  const _ChapterDividers(this.segments);
-  final List<ViewPointSegment> segments;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.black87
-      ..strokeWidth = 2;
-    for (final segment in segments) {
-      if (segment.end > 0 && segment.end < 1) {
-        // Match the round caps in ProgressBar's thumb and drag calculation.
-        final x = size.height / 2 + segment.end * (size.width - size.height);
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ChapterDividers oldDelegate) =>
-      segments != oldDelegate.segments;
 }

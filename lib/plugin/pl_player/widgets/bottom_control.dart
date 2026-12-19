@@ -3,6 +3,7 @@ import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/view/view.dart';
+import 'package:PiliPlus/plugin/pl_player/widgets/glass_chapter_bar.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/player_control_metrics.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
@@ -84,17 +85,30 @@ class BottomControl extends StatelessWidget {
         !controller.isFileSource;
 
     return Padding(
-      padding: const .symmetric(
-        horizontal: playerControlHorizontalPadding,
-        vertical: 12,
+      padding: const .only(
+        left: playerControlHorizontalPadding,
+        right: playerControlHorizontalPadding,
+        bottom: 12,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
-            child: Obx(
-              () => Offstage(
+          Obx(() {
+            final showChapters =
+                controller.showViewPoints &&
+                videoDetailController.viewPointList.isNotEmpty &&
+                videoDetailController.showVP.value;
+            final glassRow = glassChapters && showChapters;
+            final chapterEnds = glassRow
+                ? GlassChapterBar.dividers(videoDetailController.viewPointList)
+                : const <double>[];
+            // Move 3 points from each outer inset into the gap between
+            // the chapters and the track, keeping the dock the same size.
+            return Padding(
+              padding: glassRow
+                  ? const EdgeInsets.fromLTRB(10, 9, 10, 4)
+                  : const EdgeInsets.fromLTRB(10, 12, 10, 7),
+              child: Offstage(
                 offstage: !controller.showControls.value,
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -111,8 +125,9 @@ class BottomControl extends StatelessWidget {
                         thumbColor: primary,
                         thumbGlowColor: thumbGlowColor,
                         barHeight: 3.5,
+                        chapterEnds: chapterEnds,
                         thumbRadius: 7,
-                        thumbGlowRadius: 25,
+                        thumbGlowRadius: glassRow ? 10 : 25,
                         onDragStart: onDragStart,
                         onDragUpdate: onDragUpdate,
                         onSeek: onSeek,
@@ -130,11 +145,11 @@ class BottomControl extends StatelessWidget {
                           segments: videoDetailController.segmentProgressList,
                         ),
                       ),
-                    if (controller.showViewPoints &&
-                        videoDetailController.viewPointList.isNotEmpty &&
-                        videoDetailController.showVP.value)
+                    if (showChapters)
                       Padding(
-                        padding: const .only(bottom: 8.75),
+                        padding: const .only(
+                          bottom: GlassChapterBar.dockTrackOffset,
+                        ),
                         child: buildChapterBar(
                           videoDetailController,
                           glass: glassChapters,
@@ -150,14 +165,15 @@ class BottomControl extends StatelessWidget {
                           primary,
                           list,
                           videoDetailController,
-                          offset: 4.5,
+                          showTitles: showChapters,
+                          edgeToEdge: false,
                           glassChapters: glassChapters,
                         ),
                   ],
                 ),
               ),
-            ),
-          ),
+            );
+          }),
           buildBottomControl(),
         ],
       ),

@@ -278,6 +278,9 @@ class _PreviewState extends State<_Preview>
           bottom: GlassChapterBar.edgeBottom,
           child: Obx(() {
             if (player.showControls.value) return const SizedBox.shrink();
+            final chapterEnds = video.showVP.value
+                ? GlassChapterBar.dividers(video.viewPointList)
+                : const <double>[];
 
             return Stack(
               alignment: Alignment.bottomCenter,
@@ -288,6 +291,7 @@ class _PreviewState extends State<_Preview>
                     total: _seconds.last,
                     buffered: player.buffered.value,
                     barHeight: 3.5,
+                    chapterEnds: chapterEnds,
                     thumbRadius: 2.5,
                     progressBarColor: const Color(0xfffb7299),
                     thumbColor: const Color(0xfffb7299),
