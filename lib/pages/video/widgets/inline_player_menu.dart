@@ -59,17 +59,64 @@ class InlinePlayerAction {
   final VoidCallback onTap;
 }
 
-class InlinePlayerMenu extends StatelessWidget {
+class InlinePlayerMenu extends StatefulWidget {
   const InlinePlayerMenu({
     super.key,
+    this.playerKey,
     required this.actions,
     required this.children,
   });
 
+  final GlobalKey? playerKey;
   final List<InlinePlayerAction> actions;
   final List<Widget> children;
 
-  static const _bottomGap = 12.0;
+  @override
+  State<InlinePlayerMenu> createState() => _InlinePlayerMenuState();
+}
+
+class _InlinePlayerMenuState extends State<InlinePlayerMenu> {
+  static const _sheetInset = 12.0;
+  static const _playerGap = 16.0;
+
+  // Keep the header and a scrollable row usable even below a tall video.
+  static const _minSheetHeight = 148.0;
+  (Size, EdgeInsets, GlobalKey?)? _lastLayout;
+  double? _playerBottom;
+
+  void _measurePlayer(Size size, EdgeInsets padding) {
+    // Use the same constraints as the sheet, including in resized windows.
+    final layout = (size, padding, widget.playerKey);
+    if (layout == _lastLayout) return;
+    _lastLayout = layout;
+    _playerBottom = null;
+    if (widget.playerKey == null || !_bottomSheet(size)) return;
+
+    // The player is on the previous route. Read its laid-out bounds once on
+    // opening or resizing, outside layout and independent of playback ticks.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || layout != _lastLayout) return;
+      final player = widget.playerKey?.currentContext?.findRenderObject();
+      if (player is! RenderBox ||
+          !player.attached ||
+          !player.hasSize ||
+          player.size.isEmpty) {
+        return;
+      }
+      final overlay = Navigator.of(context, rootNavigator: true).overlay!;
+      final bottom = player
+          .localToGlobal(
+            Offset(0, player.size.height),
+            ancestor: overlay.context.findRenderObject(),
+          )
+          .dy;
+      if (bottom.isFinite &&
+          bottom > 0 &&
+          bottom != padding.top + size.width * 9 / 16) {
+        setState(() => _playerBottom = bottom);
+      }
+    });
+  }
 
   // A corner camera can reserve a full vertical strip on the outer display.
   // Reclaim that strip only below a known cutout, clear of any system bar.
@@ -77,10 +124,14 @@ class InlinePlayerMenu extends StatelessWidget {
     final safe = data.viewPadding;
     var region = safe.deflateRect(Offset.zero & size);
     if (_bottomSheet(size)) {
-      // Leave a standard 16:9 frame visible when there is space for the menu.
+      final bottom = _playerBottom ?? safe.top + size.width * 9 / 16;
+      // Padding below adds the sheet inset on both vertical edges.
       final top = math.max(
         region.top,
-        math.min(size.width * 9 / 16 - _bottomGap, region.bottom - 380),
+        math.min(
+          bottom + _playerGap - _sheetInset,
+          region.bottom - _minSheetHeight - 2 * _sheetInset,
+        ),
       );
       region = Rect.fromLTRB(region.left, top, region.right, region.bottom);
       final window = GlassCapabilities.of(context).window;
@@ -120,9 +171,10 @@ class InlinePlayerMenu extends StatelessWidget {
     builder: (context, constraints) {
       final data = MediaQuery.of(context);
       final size = constraints.biggest;
+      _measurePlayer(size, data.viewPadding);
       final bottom = _bottomSheet(size);
       final region = _region(context, data, size);
-      final gap = bottom ? _bottomGap : 16.0;
+      final gap = bottom ? _sheetInset : 16.0;
       return Padding(
         padding: EdgeInsets.fromLTRB(
           region.left + gap,
@@ -207,14 +259,16 @@ class InlinePlayerMenu extends StatelessWidget {
                 ),
                 child: ListView(
                   key: const ValueKey('inline-player-list'),
-                  padding: const EdgeInsets.only(bottom: 14),
+                  padding: EdgeInsets.zero,
                   children: [
-                    if (actions.isNotEmpty) _quickActions(context),
-                    ...children,
+                    if (widget.actions.isNotEmpty) _quickActions(context),
+                    ...widget.children,
                   ],
                 ),
               ),
             ),
+            // Keep scrolling text inside the rounded bottom edge.
+            const SizedBox(height: 14),
           ],
         ),
       ),
@@ -222,6 +276,7 @@ class InlinePlayerMenu extends StatelessWidget {
   }
 
   Widget _quickActions(BuildContext context) {
+    final actions = widget.actions;
     final colors = ColorScheme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),

@@ -89,6 +89,12 @@ Future<void> _open(
   expect(tester.takeException(), isNull);
 }
 
+void _expectPlayerClearance(Rect panel, Size size, EdgeInsets safe) {
+  final playerBottom = safe.top + size.width * 9 / 16;
+  expect(panel.top - playerBottom, greaterThanOrEqualTo(16));
+  expect(size.height - safe.bottom - panel.bottom, closeTo(12, .01));
+}
+
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
   for (final (size, safe, camera, bottom) in [
@@ -99,6 +105,13 @@ void main() {
       false,
       true,
     ),
+    (
+      const Size(402, 874),
+      const EdgeInsets.only(top: 62, bottom: 34),
+      false,
+      true,
+    ),
+    (_outer, const EdgeInsets.only(bottom: 34), false, true),
     (_outer, _side, true, true),
     (_outer, const EdgeInsets.only(left: 84, bottom: 34), true, true),
     (const Size(678, 466), _side, false, false),
@@ -117,6 +130,7 @@ void main() {
       ) async {
         await _open(tester, size, safe: safe, camera: camera, scale: scale);
         final panel = tester.getRect(_panel);
+        expect(panel.bottom - tester.getRect(_list).bottom, closeTo(14, .01));
         final usable = safe.deflateRect(Offset.zero & size);
         expect(panel.top, greaterThanOrEqualTo(usable.top));
         expect(panel.bottom, lessThanOrEqualTo(usable.bottom));
@@ -127,10 +141,10 @@ void main() {
         );
         if (bottom) {
           expect(panel.center.dx, closeTo(size.width / 2, 0.5));
-          expect(usable.bottom - panel.bottom, lessThan(32));
+          _expectPlayerClearance(panel, size, safe);
+          expect(find.text('稍后再看').hitTestable(), findsOneWidget);
           if (camera) {
             expect(panel.left, closeTo(12, .5));
-            expect(panel.top, greaterThanOrEqualTo(size.width * 9 / 16));
           }
         } else {
           expect(usable.right - panel.right, lessThan(32));
@@ -154,14 +168,67 @@ void main() {
     }
   }
 
+  testWidgets('open menu remeasures the player after rotation', (tester) async {
+    const portrait = Size(402, 874);
+    final playerKey = GlobalKey();
+    var playerHeight = 298.0;
+    await tester.binding.setSurfaceSize(portrait);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LayoutBuilder(
+            builder: (context, constraints) => Padding(
+              padding: const EdgeInsets.only(top: 62),
+              child: SizedBox(
+                key: playerKey,
+                width: constraints.maxWidth,
+                height: playerHeight,
+                child: TextButton(
+                  onPressed: () => showInlinePlayerMenu(
+                    context,
+                    child: InlinePlayerMenu(
+                      playerKey: playerKey,
+                      actions: const [],
+                      children: const [ListTile(title: Text('播放速度'))],
+                    ),
+                  ),
+                  child: const Text('更多'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('更多'));
+    await tester.pumpAndSettle();
+
+    void checkGap(double expectedBottom) {
+      final bottom = tester.getRect(find.byKey(playerKey)).bottom;
+      expect(bottom, expectedBottom);
+      expect(tester.getRect(_panel).top - bottom, closeTo(16, .01));
+      expect(tester.takeException(), isNull);
+    }
+
+    checkGap(360);
+    await tester.binding.setSurfaceSize(portrait.flipped);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_panel).right, closeTo(portrait.height - 16, .01));
+
+    playerHeight = 338;
+    await tester.binding.setSurfaceSize(portrait);
+    await tester.pumpAndSettle();
+    checkGap(400);
+  }, variant: ios);
+
   testWidgets('unknown Duo inset is preserved and outside tap dismisses', (
     tester,
   ) async {
     await _open(tester, _outer, safe: _side);
-    expect(
-      tester.getRect(_panel).right,
-      lessThanOrEqualTo(_outer.width - _side.right),
-    );
+    final panel = tester.getRect(_panel);
+    _expectPlayerClearance(panel, _outer, _side);
+    expect(panel.right, lessThanOrEqualTo(_outer.width - _side.right));
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
     expect(_panel, findsNothing);

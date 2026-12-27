@@ -858,7 +858,11 @@ class HeaderControlState extends State<HeaderControl>
               ),
         ];
         if (inline) {
-          return InlinePlayerMenu(actions: actions, children: children);
+          return InlinePlayerMenu(
+            playerKey: videoDetailCtr.videoPlayerKey,
+            actions: actions,
+            children: children,
+          );
         }
         if (grouped) {
           return Theme(
